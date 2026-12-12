@@ -28,11 +28,11 @@
   },
   "pathPlan": {
     "waypointCount": 3,
-    "sampleCount": 64,
+    "sampleCount": 49,
     "valid": true,
     "unreachableWaypoints": [],
     "blockedWaypoints": [],
-    "totalPathLength": 300.746,
+    "totalPathLength": 300.726,
     "totalDuration": 3.013,
     "totalCollisionCount": 0
   },

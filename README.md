@@ -92,6 +92,8 @@ workspace described below; it is infrastructure, not the frontend host.
 - `docs/STATE_OF_THE_ART.md` for the technical research, product-profile sources, and explicit simulator boundaries.
 - `docs/DECISION_WORKBENCH.md` for finding semantics, fidelity levels, catalog
   contribution rules, and the simulation-adapter contract.
+- `docs/ROBOT_VISUAL_FIDELITY.md` for source-geometry provenance and browser
+  visual-fidelity boundaries.
 - `examples/scenarios/showcase-scenario.json` as an inspectable scenario payload.
 - `examples/outputs/inspect-summary.json` as a committed output snapshot from `npm run inspect:json`.
 - `.github/workflows/ci.yml` for automated verification (`npm run verify`) on push/PR.
@@ -198,61 +200,70 @@ const plan = planWaypointTrajectory({
 ├── README.md
 ├── CONTRIBUTING.md
 ├── LICENSE
+├── SECURITY.md
+├── STATUS.md
 ├── index.html
+├── range.css
 ├── styles.css
 ├── package.json
+├── public/
+├── worker/
+│   ├── index.js
+│   └── wrangler.json
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CODEX_SPEC.md
 │   ├── CONTRACTS.md
 │   ├── CUSTOMER_SPACE.md
 │   ├── DECISION_WORKBENCH.md
+│   ├── ROBOT_VISUAL_FIDELITY.md
 │   └── STATE_OF_THE_ART.md
 ├── schemas/
+│   ├── customer-space-screening-package.v1.schema.json
+│   ├── customer-space.v1.schema.json
 │   ├── robot-decision-catalog.v1.schema.json
 │   ├── robot-decision-report.v1.schema.json
 │   ├── robot-decision-scenario.v1.schema.json
 │   ├── robot-decision-snapshot.v1.schema.json
-│   ├── customer-space-screening-package.v1.schema.json
-│   ├── customer-space.v1.schema.json
 │   ├── robot-mission-outcome.v1.schema.json
-│   ├── robot-recommendation-receipt.v1.schema.json
 │   ├── robot-profile.v1.schema.json
+│   ├── robot-recommendation-receipt.v1.schema.json
 │   └── robot-workcell.v2.schema.json
 ├── databricks/
 │   ├── bootstrap/
-│   └── manifests/
+│   ├── curation/
+│   ├── enrichment/
+│   ├── manifests/
+│   ├── notebooks/
+│   └── search/
 ├── databricks.yml
 ├── examples/
 │   ├── environments/
 │   ├── outputs/
 │   │   └── inspect-summary.json
 │   └── scenarios/
-│       └── showcase-scenario.json
+│       ├── showcase-scenario.json
+│       └── workshop-robot-decision.json
 ├── scripts/
+│   ├── build-cloudflare.mjs
 │   ├── dev-server.mjs
+│   ├── generate-social-assets.mjs
 │   └── inspect-core.mjs
 ├── src/
+│   ├── assets/
 │   ├── core/
-│   │   ├── challenge/
 │   │   ├── collision/
 │   │   ├── decision/
 │   │   ├── environment/
 │   │   ├── kinematics/
 │   │   ├── planning/
-│   │   └── scenario/
-│   ├── types/
+│   │   ├── robot/
+│   │   ├── scenario/
+│   │   ├── visualization/
+│   │   ├── geometry.js
+│   │   └── missionEngine.js
 │   └── ui/
-│       ├── app.js
-│       ├── challengeView.js
-│       ├── decisionApp.js
-│       ├── decisionCatalog.js
-│       └── testRangeApp.js
 └── tests/
-    ├── arenaPlanner.test.mjs
-    ├── challengeEngine.test.mjs
-    ├── core.test.mjs
-    └── ui-shell.test.mjs
 ```
 
 ## Current status
