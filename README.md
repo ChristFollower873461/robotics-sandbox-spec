@@ -101,7 +101,7 @@ workspace described below; it is infrastructure, not the frontend host.
 
 ## Tech stack
 
-- Node.js 22+
+- Node.js 22.12.0+
 - Plain JavaScript (ES modules)
 - Node built-in test runner (`node:test`)
 - Browser runtime dependencies: Three.js and `urdf-loader`.
