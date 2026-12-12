@@ -1,12 +1,40 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  clamp,
+  distance,
+  interpolateAngle,
+  lerp,
+  magnitude,
+  normalizeAngle,
+  shortestAngleDelta,
+} from "../src/core/geometry.js";
+import {
+  detectArmCollision,
+  evaluatePoseCollision,
+  obstacleContainsPoint,
+  pointInCircle,
+  pointInRect,
+  segmentIntersectsCircle,
+  segmentIntersectsRect,
+  segmentsIntersect,
+} from "../src/core/collision/collision.js";
+import {
+  MAX_LINK_LENGTH,
+  MIN_LINK_LENGTH,
   forwardKinematics,
   inverseKinematics,
   jointsFromDegrees,
+  jointsToDegrees,
   manipulabilityMetrics,
 } from "../src/core/kinematics/planarArm.js";
+import {
+  SCENARIO_FORMAT,
+  hydrateScenario,
+  serializeScenario,
+} from "../src/core/scenario/scenario.js";
 import {
   buildConfigurationSpace,
   findConfigurationPath,
@@ -408,4 +436,115 @@ test("workcell import rejects unknown file formats", () => {
     () => hydrateWorkcell({ format: "another-tool/v9" }),
     /Unsupported workcell format/
   );
+});
+
+test("geometry helpers clamp, interpolate, and wrap angles across the pi boundary", () => {
+  assert.equal(clamp(15, 0, 10), 10);
+  assert.equal(clamp(-3, 0, 10), 0);
+  assert.equal(lerp(10, 20, 0.25), 12.5);
+  approxEqual(distance({ x: 1, y: 2 }, { x: 4, y: 6 }), 5);
+  approxEqual(magnitude({ x: 3, y: 4 }), 5);
+
+  approxEqual(normalizeAngle(3 * Math.PI), Math.PI);
+  approxEqual(normalizeAngle(-Math.PI), Math.PI);
+  approxEqual(shortestAngleDelta(Math.PI - 0.1, -Math.PI + 0.1), 0.2);
+  approxEqual(interpolateAngle(Math.PI - 0.2, -Math.PI + 0.2, 0.5), Math.PI);
+});
+
+test("collision primitives detect circle, rectangle, segment, and arm link intersections", () => {
+  const circle = { id: "c1", type: "circle", x: 100, y: 0, radius: 20 };
+  const rect = { id: "r1", type: "rect", x: 0, y: 100, width: 40, height: 20 };
+
+  assert.equal(pointInCircle({ x: 110, y: 0 }, circle), true);
+  assert.equal(pointInCircle({ x: 125, y: 0 }, circle), false);
+  assert.equal(pointInRect({ x: 20, y: 110 }, rect), true);
+  assert.equal(pointInRect({ x: 25, y: 100 }, rect), false);
+  assert.equal(obstacleContainsPoint({ x: 100, y: 15 }, circle), true);
+  assert.equal(obstacleContainsPoint({ x: 0, y: 100 }, rect), true);
+
+  assert.equal(
+    segmentsIntersect({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 }),
+    true
+  );
+  assert.equal(
+    segmentsIntersect({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 5 }, { x: 10, y: 5 }),
+    false
+  );
+  assert.equal(
+    segmentsIntersect({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }),
+    true
+  );
+
+  assert.equal(segmentIntersectsCircle({ x: 0, y: 0 }, { x: 150, y: 0 }, circle), true);
+  assert.equal(segmentIntersectsCircle({ x: 0, y: 30 }, { x: 150, y: 30 }, circle), false);
+  assert.equal(segmentIntersectsRect({ x: 0, y: 0 }, { x: 0, y: 150 }, rect), true);
+  assert.equal(segmentIntersectsRect({ x: 50, y: 0 }, { x: 50, y: 150 }, rect), false);
+
+  const hit = evaluatePoseCollision([100, 60], [0, 0], [circle, rect]);
+  assert.equal(hit.colliding, true);
+  assert.equal(hit.collisions.length, 2);
+  assert.ok(hit.collisions.every((entry) => entry.obstacleId === "c1"));
+
+  const clear = detectArmCollision(
+    [
+      { x: 0, y: 0 },
+      { x: -100, y: 0 },
+      { x: -160, y: 0 },
+    ],
+    [circle, rect]
+  );
+  assert.equal(clear.colliding, false);
+  assert.equal(clear.collisions.length, 0);
+});
+
+test("scenario serialization round-trips state and hydrates the committed showcase snapshot", () => {
+  const rawShowcase = readFileSync(
+    new URL("../examples/scenarios/showcase-scenario.json", import.meta.url),
+    "utf8"
+  );
+  const hydrated = hydrateScenario(rawShowcase);
+
+  assert.equal(hydrated.scenarioName, "Showcase Snapshot");
+  assert.equal(hydrated.mode, "path");
+  assert.deepEqual(hydrated.arm.linkLengths, [170, 130]);
+  assert.equal(hydrated.arm.elbow, "down");
+  assert.equal(hydrated.path.waypoints.length, 3);
+  assert.equal(hydrated.obstacles.length, 1);
+
+  const reserialized = serializeScenario(hydrated);
+  const parsed = JSON.parse(reserialized);
+  const roundTripped = hydrateScenario(reserialized);
+
+  assert.equal(parsed.format, SCENARIO_FORMAT);
+  assert.deepEqual(roundTripped.arm.linkLengths, hydrated.arm.linkLengths);
+  approxEqual(jointsToDegrees(roundTripped.arm.joints)[0], 30, 1e-3);
+  approxEqual(jointsToDegrees(roundTripped.arm.joints)[1], 15, 1e-3);
+  assert.deepEqual(roundTripped.target, hydrated.target);
+  assert.deepEqual(roundTripped.obstacles, hydrated.obstacles);
+});
+
+test("hydrateScenario sanitizes invalid modes, bounds, and missing fields", () => {
+  const hydrated = hydrateScenario({
+    mode: "unknown-mode",
+    arm: { linkLengths: [5, 9999], elbow: "sideways" },
+    path: {
+      playbackSpeed: 99,
+      waypoints: [{ x: "bad", y: 40 }],
+    },
+    obstacles: [
+      { type: "circle", x: 10, y: 20, radius: 2 },
+      { type: "rect", x: 30, y: 40, width: 999, height: 1 },
+    ],
+  });
+
+  assert.equal(hydrated.scenarioName, "Imported Scenario");
+  assert.equal(hydrated.mode, "fk");
+  assert.equal(hydrated.arm.elbow, "down");
+  assert.equal(hydrated.path.playbackSpeed, 3);
+  assert.equal(hydrated.path.waypoints[0].x, 0);
+  assert.equal(hydrated.path.waypoints[0].label, "P1");
+  assert.equal(hydrated.obstacles[0].radius, 12);
+  assert.equal(hydrated.obstacles[1].width, 220);
+  assert.equal(hydrated.obstacles[1].height, 20);
+  assert.deepEqual(hydrated.arm.linkLengths, [MIN_LINK_LENGTH, MAX_LINK_LENGTH]);
 });
