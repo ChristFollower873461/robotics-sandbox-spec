@@ -11,7 +11,3 @@ export function formatDistance(value) {
 export function formatPoint(point) {
   return `${point.x.toFixed(1)}, ${point.y.toFixed(1)} mm`;
 }
-
-export function formatRatio(value) {
-  return `${(value * 100).toFixed(0)}%`;
-}

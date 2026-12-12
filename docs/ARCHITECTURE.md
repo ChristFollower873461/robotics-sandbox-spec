@@ -26,9 +26,18 @@ This repository is organized around a small but extendable split between robotic
   adapter contract.
 - `src/core/visualization/customerSpaceScene.js`: pure plan/isometric
   projection and shared geometry helpers used by both customer-space views.
+- `src/core/visualization/spatialScene.js`: shared isometric scene projection
+  and deterministic pose sampling for the multi-class test range.
 - `src/core/robot/profile.js`: robot-profile v1 validation, provenance checks,
   platform/engine compatibility enforcement, and portable record
   serialization.
+- `src/core/robot/sourceRobotModels.js`: class-specific contracts and source
+  asset manifests for the four default 3D stage models.
+- `src/core/robot/visualAsset.js` and `src/core/robot/visualPose.js`: visual
+  fidelity contracts, provenance checks, and deterministic plan/pose cues.
+- `src/core/robot/widowxSourceModel.js` and `src/core/robot/widowxKinematics.js`:
+  pinned WidowX 250S URDF/mesh inputs and deterministic position-only source-joint
+  IK.
 - `src/core/decision/catalog.js`: uniform evidence-field validation,
   confidence/status vocabulary, catalog completeness, and source resolution.
 - `src/core/decision/scenario.js`: portable environment/task/candidate inputs.
@@ -51,20 +60,25 @@ This repository is organized around a small but extendable split between robotic
 
 ## UI-facing modules
 
-- `src/ui/store.js`: tiny observable store abstraction.
 - `src/ui/format.js`: display formatting helpers for angles/distances/points.
 - `src/ui/robotProfiles.js`: sourced multi-platform metadata, simulation
   capability guards, normalized arm teaching geometry, catalog silhouettes,
   and repeatable arm demo routes.
+- `src/ui/robotVisualAssets.js`: audited visual-asset descriptors for the four
+  default sandbox robots.
 - `src/ui/decisionCatalog.js`: field-level screening facts, explicit unknowns,
   capability boundaries, and upstream simulation paths for all 13 profiles.
 - `src/ui/decisionData.js`: the reviewed repository snapshot plus opt-in
   same-origin remote endpoint configuration.
+- `src/ui/spaceWorkflow.js`: deterministic step navigation and prompt copy for
+  the customer-space workflow.
 - `src/ui/spaceStudioApp.js`: local photo/plan capture, measurement controls,
   synchronized 2D/3D editing, task placement, screening, official robot media,
   progressive evidence, and portable package export.
 - `src/ui/decisionApp.js`: guided study form, scaled orthographic proxies,
   explainable comparison, evidence drawer, and local JSON/HTML export.
+- `src/ui/sourceRobotThreeStage.js` and `src/ui/spatialStageView.js`: Three.js
+  source-geometry stage and SVG spatial stage renderer for the test range.
 - `src/ui/testRangeApp.js`: playable four-class range, mission presets,
   draggable targets, animation, and progressive evidence disclosure.
 - `src/ui/challengeView.js`: challenge cards, mission-specific SVG stage props,
